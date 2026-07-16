@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Premium™</title>
+<style>
+  :root{
+    --paper: #FAF7EF;
+    --paper-dark: #F0EBDD;
+    --ink: #1F1D1A;
+    --ink-soft: #6B6558;
+    --line: #C9C2AE;
+    --stamp-red: #B7302C;
+    --stamp-red-dark: #8E2521;
+    --shadow: rgba(31,29,26,0.18);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 20%, #EFE9D8 0%, transparent 45%),
+      radial-gradient(circle at 80% 80%, #EFE6D2 0%, transparent 45%),
+      #E7E0CC;
+    font-family: 'Courier New', ui-monospace, 'SFMono-Regular', monospace;
+    color: var(--ink);
+    padding: 24px;
+  }
+
+  .machine{
+    width: 340px;
+    background: var(--paper);
+    border-radius: 6px;
+    box-shadow: 0 20px 40px var(--shadow), 0 2px 0 #fff inset;
+    padding: 18px 18px 22px;
+    position: relative;
+    border: 1px solid var(--line);
+  }
+
+  .brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding: 2px 4px 10px;
+    border-bottom: 2px dashed var(--line);
+    margin-bottom: 10px;
+  }
+  .brand .name{
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .brand .tag{
+    font-size: 9px;
+    color: var(--ink-soft);
+    letter-spacing: 1px;
+  }
+
+  .receipt-window{
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    min-height: 96px;
+    padding: 14px 14px 10px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .receipt-window::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0; height:4px;
+    background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 12px);
+    opacity:.6;
+  }
+  .expr{
+    font-size: 12px;
+    color: var(--ink-soft);
+    min-height: 16px;
+    text-align:right;
+    word-break: break-all;
+  }
+  .display{
+    font-size: 30px;
+    font-weight: 700;
+    text-align:right;
+    margin-top: 6px;
+    word-break: break-all;
+    min-height: 36px;
+  }
+  .locked-note{
+    font-size: 9.5px;
+    color: var(--stamp-red);
+    text-align:right;
+    margin-top: 4px;
+    letter-spacing: .5px;
+    visibility:hidden;
+  }
+  .locked-note.show{visibility:visible;}
+
+  .keys{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  button.key{
+    border: 1px solid var(--line);
+    background: var(--paper-dark);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 12px 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform .05s ease, background .15s ease;
+  }
+  button.key:active{ transform: translateY(1px) scale(.97); }
+  button.key.op{ background:#EFE3D3; color:var(--stamp-red-dark); font-weight:700;}
+  button.key.eq{
+    grid-column: span 2;
+    background: var(--stamp-red);
+    color:#fff;
+    font-weight:700;
+    letter-spacing:1px;
+  }
+  button.key.eq:hover{ background: var(--stamp-red-dark); }
+  button.key.clear{ color: var(--ink-soft); }
+
+  .footer-note{
+    text-align:center;
+    font-size: 9px;
+    color: var(--ink-soft);
+    margin-top: 14px;
+    letter-spacing: .5px;
+  }
+
+  /* --- overlay tagihan --- */
+  .overlay{
+    position: fixed;
+    inset: 0;
+    background: rgba(31,29,26,0.55);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .25s ease;
+    z-index: 50;
+    padding: 20px;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+
+  .invoice{
+    width: 300px;
+    background: var(--paper);
+    border-radius: 4px;
+    padding: 20px 18px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.4);
+    transform: translateY(18px) scale(.97);
+    transition: transform .25s ease;
+    position:relative;
+  }
+  .overlay.show .invoice{ transform: translateY(0) scale(1); }
+
+  .invoice h3{
+    margin:0 0 2px;
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    text-transform:uppercase;
+    text-align:center;
+  }
+  .invoice .sub{
+    text-align:center;
+    font-size: 9.5px;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+  }
+  .invoice-row{
+    display:flex;
+    justify-content:space-between;
+    font-size: 11.5px;
+    border-bottom: 1px dashed var(--line);
+    padding: 6px 0;
+  }
+  .invoice-row.total{
+    font-weight:700;
+    font-size: 13px;
+    border-bottom:none;
+    padding-top:10px;
+  }
+  .invoice-note{
+    font-size: 9px;
+    color: var(--ink-soft);
+    text-align:center;
+    margin: 10px 0 14px;
+    line-height:1.5;
+  }
+  .pay-btn{
+    width:100%;
+    padding: 12px 0;
+    border:none;
+    border-radius: 4px;
+    background: var(--stamp-red);
+    color:#fff;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 1px;
+    font-weight:700;
+    cursor:pointer;
+    transition: background .15s ease;
+  }
+  .pay-btn:hover{ background: var(--stamp-red-dark); }
+  .pay-btn:active{ transform: translateY(1px); }
+
+  .stamp{
+    position:absolute;
+    top: 46%;
+    left:50%;
+    transform: translate(-50%,-50%) rotate(-18deg) scale(0);
+    border: 4px solid var(--stamp-red);
+    color: var(--stamp-red);
+    font-weight:800;
+    font-size: 26px;
+    letter-spacing: 3px;
+    padding: 6px 16px;
+    border-radius: 8px;
+    opacity:0;
+    transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .2s ease;
+    pointer-events:none;
+  }
+  .stamp.show{
+    opacity: .88;
+    transform: translate(-50%,-50%) rotate(-18deg) scale(1);
+  }
+  .paying .pay-btn{ opacity:.5; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<div class="machine">
+  <div class="brand">
+    <span class="name">Kalkulator Premium™</span>
+    <span class="tag">v1.0 &mdash; PPOB Style</span>
+  </div>
+
+  <div class="receipt-window">
+    <div class="expr" id="expr">&nbsp;</div>
+    <div class="display" id="display">0</div>
+    <div class="locked-note" id="lockedNote">HASIL TERKUNCI &mdash; TAGIHAN BELUM DIBAYAR</div>
+  </div>
+
+  <div class="keys">
+    <button class="key clear" data-action="clear">AC</button>
+    <button class="key clear" data-action="back">DEL</button>
+    <button class="key op" data-action="percent">%</button>
+    <button class="key op" data-value="/">÷</button>
+
+    <button class="key" data-value="7">7</button>
+    <button class="key" data-value="8">8</button>
+    <button class="key" data-value="9">9</button>
+    <button class="key op" data-value="*">×</button>
+
+    <button class="key" data-value="4">4</button>
+    <button class="key" data-value="5">5</button>
+    <button class="key" data-value="6">6</button>
+    <button class="key op" data-value="-">−</button>
+
+    <button class="key" data-value="1">1</button>
+    <button class="key" data-value="2">2</button>
+    <button class="key" data-value="3">3</button>
+    <button class="key op" data-value="+">+</button>
+
+    <button class="key" data-value="0">0</button>
+    <button class="key" data-value=".">.</button>
+    <button class="key eq" data-action="equals">=</button>
+  </div>
+
+  <div class="footer-note">SIMULASI SAJA &mdash; TIDAK ADA TRANSAKSI UANG SUNGGUHAN</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="invoice">
+    <div class="stamp" id="stamp">LUNAS</div>
+    <h3>Tagihan Layanan</h3>
+    <div class="sub">Kalkulator Premium™</div>
+
+    <div class="invoice-row">
+      <span>Biaya hitung per bulan</span>
+      <span>Rp 15.000</span>
+    </div>
+    <div class="invoice-row">
+      <span>Biaya admin</span>
+      <span>Rp 0</span>
+    </div>
+    <div class="invoice-row total">
+      <span>Total</span>
+      <span>Rp 15.000</span>
+    </div>
+
+    <div class="invoice-note" id="invoiceNote">
+      Bayar untuk membuka hasil perhitungan bulan ini.<br>
+      (Ini cuma simulasi, tidak ada uang beneran ditagih.)
+    </div>
+
+    <button class="pay-btn" id="payBtn">BAYAR &amp; LIHAT HASIL</button>
+  </div>
+</div>
+
+<script>
+  const exprEl = document.getElementById('expr');
+  const displayEl = document.getElementById('display');
+  const lockedNote = document.getElementById('lockedNote');
+  const overlay = document.getElementById('overlay');
+  const payBtn = document.getElementById('payBtn');
+  const stamp = document.getElementById('stamp');
+  const invoiceNote = document.getElementById('invoiceNote');
+
+  let expression = '';
+  let pendingResult = null;
+
+  function sanitize(str){
+    return str.replace(/[^0-9+\-*/.%]/g, '');
+  }
+
+  function updateDisplay(){
+    exprEl.textContent = expression || '\u00A0';
+    displayEl.textContent = expression ? '…' : '0';
+  }
+
+  document.querySelectorAll('.key[data-value]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      expression += btn.dataset.value;
+      updateDisplay();
+    });
+  });
+
+  document.querySelector('[data-action="clear"]').addEventListener('click', ()=>{
+    expression = '';
+    pendingResult = null;
+    lockedNote.classList.remove('show');
+    updateDisplay();
+    displayEl.textContent = '0';
+  });
+
+  document.querySelector('[data-action="back"]').addEventListener('click', ()=>{
+    expression = expression.slice(0, -1);
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="percent"]').addEventListener('click', ()=>{
+    expression += '/100';
+    updateDisplay();
+  });
+
+  document.querySelector('[data-action="equals"]').addEventListener('click', ()=>{
+    if(!expression) return;
+    let result;
+    try{
+      const clean = sanitize(expression);
+      // eslint-disable-next-line no-new-func
+      result = Function('"use strict"; return (' + clean + ')')();
+      if (typeof result !== 'number' || !isFinite(result)) throw new Error('invalid');
+      result = Math.round(result * 1e6) / 1e6;
+    }catch(e){
+      displayEl.textContent = 'Error';
+      exprEl.textContent = expression;
+      expression = '';
+      return;
+    }
+    pendingResult = result;
+    displayEl.textContent = 'Rp15.000 untuk lihat hasil 🔒';
+    exprEl.textContent = expression;
+    lockedNote.classList.add('show');
+    stamp.classList.remove('show');
+    invoiceNote.innerHTML = 'Bayar untuk membuka hasil perhitungan bulan ini.<br>(Ini cuma simulasi, tidak ada uang beneran ditagih.)';
+    payBtn.textContent = 'BAYAR & LIHAT HASIL';
+    payBtn.parentElement.classList.remove('paying');
+    overlay.classList.add('show');
+  });
+
+  let payState = 'idle'; // idle -> processing -> done
+
+  payBtn.addEventListener('click', ()=>{
+    if(payState === 'idle'){
+      payState = 'processing';
+      payBtn.parentElement.classList.add('paying');
+      payBtn.textContent = 'MEMPROSES...';
+      setTimeout(()=>{
+        stamp.classList.add('show');
+        invoiceNote.innerHTML = 'Pembayaran (simulasi) berhasil.<br>Hasil sudah terbuka.';
+        payBtn.textContent = 'SELESAI';
+        payBtn.parentElement.classList.remove('paying');
+        payState = 'done';
+      }, 700);
+    } else if(payState === 'done'){
+      overlay.classList.remove('show');
+      lockedNote.classList.remove('show');
+      displayEl.textContent = pendingResult;
+      exprEl.textContent = expression + ' =';
+      expression = String(pendingResult);
+      payState = 'idle';
+    }
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
